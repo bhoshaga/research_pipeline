@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# local databases and caches
+vector_db/.qdrant_local/
+graph/neo4j_data/
+vector_db/documents.json
+
+# local research data, including paid standards and client inputs
+reference_documents/
+input_documents/
+pipeline/notes/*
+!pipeline/notes/.gitkeep
+pipeline/output/*
+!pipeline/output/.gitkeep
+pipeline/board.md.lock
+
+# node
+tools/scribd_dl/node_modules/
+tools/scribd_dl/output/*
+!tools/scribd_dl/output/.gitkeep
+
+# OS
+.DS_Store

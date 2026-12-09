@@ -1,0 +1,15 @@
+# Python 3.10 or newer.
+#   python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+python-dotenv>=1.0          # reads .env
+qdrant-client>=1.12         # vector database (Qdrant Cloud or embedded local mode)
+voyageai>=0.3.2             # embeddings (voyage-4-large)
+pymupdf>=1.24               # PDF text extraction
+python-docx>=1.1            # .docx extraction
+neo4j>=5.23                 # knowledge graph driver
+tavily-python>=0.5          # web search fallback (tools/web_search.py)
+filelock>=3.13              # safe concurrent writes to pipeline/board.md
+requests>=2.31              # tools/download.py
+
+# Only for the Dukovany calculation and report-build scripts in input_documents/
+# (they use the standard library). Word export in render.sh needs Microsoft Word on macOS.
