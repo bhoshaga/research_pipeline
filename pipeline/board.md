@@ -48,16 +48,18 @@ History:
 
 ## Items
 
-### T-0001 | claimed | P1 | task
+### T-0001 | closed | P1 | task
 Title: Clarify native subagent research workflow and publish reusable workspace
 Created: 2026-12-09T11:39:29Z by codex-docs
-Claimed-by: codex-docs
+Claimed-by:
 Parent:
-Answer:
-Links:
+Answer: Clarified the lead-agent and native-subagent workflow, removed stale launcher instructions, and added public-data exclusions. Verified Python dependencies, compilation, CLI entry points, local vector info, staged links and secret scan. Created the public bhoshaga/research_pipeline repository and pushed main; GitHub confirms ownership, public visibility and the published commit. Live Neo4j, embedding and web research were not exercised because research services are not configured.
+Links: README.md AGENTS.md pipeline/README.md
 Detail:
   Update entry-point documentation to describe a lead agent using native subagents; remove stale launcher instructions. Verify CLI entry points, public-file exclusions, GitHub identity and remote publication. Research service calls and source ingestion are outside this documentation task.
 History:
   2026-12-09T11:39:29Z codex-docs: created
   2026-12-09T11:39:29Z codex-docs: claimed
   2026-12-09T11:42:52Z codex-docs: Documentation updated for a lead agent using native subagents. Python dependencies installed in .venv; dependency, compile, CLI-help, empty local-vector info, public-file exclusions and staged Markdown-link checks passed. Gitleaks found no secrets. Existing third-party whitespace was left unchanged. Neo4j is not configured; live embeddings, web search and end-to-end research were not run. GitHub CLI authenticated as bhoshaga and destination name is available; public creation and push are next.
+  2026-12-09T11:43:36Z codex-docs: answered
+  2026-12-09T11:43:36Z codex-docs: status closed, Documentation and authorized public publication completed; local research data remains excluded.
