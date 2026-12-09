@@ -103,6 +103,9 @@ so assign each worker distinct files and let one writer own each deliverable.
 
 ## Setup check
 
+For a fresh or partially configured workspace, follow the first-run onboarding in
+`README.md` before research. Reuse working configuration and ask only for missing setup.
+
 ```bash
 python -m vector_db info     # database location, point count, graph configured?
 python -m graph stats        # only if Neo4j is configured

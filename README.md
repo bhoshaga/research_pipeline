@@ -47,54 +47,137 @@ research question.
 | `input_documents/` | local scope, reviewer documents, previous reports and supporting files; excluded from Git | |
 | `AGENTS.md` | the rules every agent reads first (`CLAUDE.md` points to it) | |
 
-## Setup
+## First-run onboarding (instructions for the lead agent)
 
-### 1. Python
+Before starting research, read `AGENTS.md` and check whether this workspace is ready.
+Inspect the existing `.venv`, configured setting names, service connectivity, board and
+local inputs without displaying secrets. File existence alone does not prove setup.
+Reuse working configuration and complete only the missing steps below; do not restart
+onboarding, replace databases or ask for information the user has already supplied.
 
-Python 3.10 or newer.
+### 1. Ask for missing access and the research brief
+
+Bundle the missing questions into one short message, then continue setup work that
+does not depend on the answers:
+
+- Ask the user to enable browser/computer-use tools in the host and grant access to
+  Chrome. Verify that you can open and read a harmless page in a new tab. If those
+  tools are unavailable, give the user the setup links below and ask them to perform
+  the browser steps; record that browser access remains manual.
+- Ask what question to answer, for whom, the scope and relevant date or code editions,
+  the output format, and where any existing inputs or sources are. Use the current
+  request and supplied files to fill in what is already known.
+- Ask whether to reuse existing Qdrant and Neo4j services or set up new cloud/local
+  instances. Prefer Qdrant Cloud or a server for concurrent subagents; embedded local
+  Qdrant works when vector commands are serialized. Neo4j is required for this
+  pipeline's sourced-claim and review workflow.
+
+Check whether native subagent tools and built-in web search are available. Use those
+capabilities when present; disclose a sequential or manual fallback when needed.
+Do not launch extra agent CLIs to provide them.
+
+### 2. Prepare Python and local configuration
+
+Use Python 3.10 or newer. From the repository root, create `.venv` only if absent,
+then install the repository's dependencies into it:
 
 ```bash
-cd research_pipeline
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+python3 --version
+python3 -m venv .venv                  # only if .venv does not already exist
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip check
 ```
 
-### 2. Accounts and keys
+Use `.venv/bin/python` for subsequent commands so a new shell still uses the right
+environment. If `.env` is absent, copy `.env.example` to `.env`; otherwise fill only
+missing settings. Never overwrite working credentials or print `.env`. Ask the user
+to enter credentials locally into `.env` or through the host's secure credential
+workflow, never into chat, board items, notes or commits.
 
-```bash
-cp .env.example .env
-```
+Once dependencies are installed, read the board with
+`.venv/bin/python pipeline/board.py list` and add/claim a setup task if work remains.
+Record progress there and in its local notes file, without credential values.
 
-Then fill in `.env`:
+### 3. Open the required service pages in Chrome
 
-| Service | What for | How |
+Open only the pages needed for missing configuration. Let the user complete sign-in,
+account creation, verification, acceptance of terms and any billing decisions. Reuse
+existing accounts and instances; do not buy a plan or enable billing on their behalf.
+
+| Service | Needed for | Setup page and settings |
 |---|---|---|
-| **Voyage AI** | embeddings (`voyage-4-large`) | dash.voyageai.com -> API key -> `VOYAGE_API_KEY` |
-| **Qdrant** | vector database | cloud.qdrant.io -> free cluster -> `QDRANT_URL`, `QDRANT_API_KEY`. Or leave `QDRANT_URL` empty to use an embedded local database on disk (no account) |
-| **Neo4j** | knowledge graph | console.neo4j.io -> free AuraDB instance -> `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`. Or run it locally: `docker compose -f graph/docker-compose.yml up -d` |
-| **Tavily** | web search, for agents without a built-in web tool | app.tavily.com -> `TAVILY_API_KEY` |
+| **Voyage AI** | document and query embeddings | [Voyage dashboard](https://dash.voyageai.com/): set `VOYAGE_API_KEY`; retain the configured model and dimension |
+| **Qdrant** | vector storage and search | [Qdrant Cloud](https://cloud.qdrant.io/): set `QDRANT_URL` and `QDRANT_API_KEY`. A local server is another option; embedded local mode needs no account and leaves `QDRANT_URL` empty |
+| **Neo4j** | sourced claims, relationships and review status | [Neo4j Aura](https://console.neo4j.io/): set `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD` and `NEO4J_DATABASE`. For local Neo4j, use `docker compose -f graph/docker-compose.yml up -d` and settings matching that service |
+| **Tavily** | web search when the host has no built-in web search | [Tavily dashboard](https://app.tavily.com/): set `TAVILY_API_KEY`; skip this account when built-in search is available |
 
-### 3. Optional tools
+For local Neo4j, verify Docker and Compose are installed first. Install **Node.js 18+**
+and run `npm install` in `tools/scribd_dl/` only if Scribd downloads are needed.
+OCR is needed only for scanned sources. Word/PDF production tools depend on the
+requested deliverable; the local Dukovany report-build scripts use Microsoft Word
+on macOS for the table of contents and PDF export.
 
-- **Node.js 18+** for `tools/scribd_dl` (`cd tools/scribd_dl && npm install`).
-- **Microsoft Word (macOS)** if using the local Dukovany report-build scripts to update
-  the table of contents and export PDF. Those scripts are part of the local project inputs.
-- Your existing **Claude Code** or **Codex** session with access to this folder and its
-  shell tools. Use the host's native subagents when available.
+### 4. Verify readiness with small checks
 
-### 4. Check
+Run the checks rather than assuming that configured keys work. Keep source collections
+and model dimensions unchanged. Use one small request for each service check before
+starting bulk ingestion.
 
 ```bash
-python -m vector_db info
-python -m graph init        # once, creates constraints and the full-text index
-python -m graph stats
-python pipeline/board.py list
+.venv/bin/python -m vector_db info
+.venv/bin/python -m graph init         # initial constraints/indexes; safe to rerun
+.venv/bin/python -m graph stats
+.venv/bin/python pipeline/board.py list
 ```
+
+`vector_db info` checks vector access but does not call Voyage. Verify embeddings
+separately without printing a key or the embedding itself:
+
+```bash
+.venv/bin/python - <<'PY'
+import settings
+from vector_db.embedder import embed_query
+assert len(embed_query("Research pipeline setup check")) == settings.VOYAGE_DIMENSION
+print("Voyage embedding check passed")
+PY
+```
+
+Verify the downloader and text extraction with this small public Federal Register PDF:
+
+```bash
+.venv/bin/python tools/download.py \
+  https://www.govinfo.gov/content/pkg/FR-2021-02-22/pdf/2021-03466.pdf \
+  --to reference_documents/_onboarding --name download-check.pdf
+.venv/bin/python -m vector_db ingest reference_documents/_onboarding/download-check.pdf --dry-run --show 1
+```
+
+Confirm that the dry run produces nonempty text chunks; a skipped/scanned message
+is not a pass even if the command exits successfully. This PDF is a setup fixture,
+not research evidence; do not ingest it into the research collection.
+Also run one search through the host's built-in web tool, or
+`.venv/bin/python tools/web_search.py search "site:w3.org PDF" --max-results 1` if
+using Tavily, and verify that a result can be opened. Check browser downloads too if
+the project needs sources that block scripted downloads.
+
+Report each check as passed, blocked or skipped with a reason: Python dependencies,
+browser access, downloads/extraction, vector storage, embeddings, graph and web search.
+An empty database is normal for a fresh project. If a required service fails, name
+the missing setting or failing service without exposing its value, help resolve it,
+and rerun that check. Do not call the workspace ready while required checks are blocked.
+
+### 5. Move from setup into research
+
+Confirm the brief and deliverable, create `input_documents/<project>/`,
+`reference_documents/<project>/` and `pipeline/output/<deliverable>/` as needed, and
+identify any source-access gaps. Record the readiness result and close the setup task
+through `board.py`. Then add the research questions, delegate distinct board items,
+and follow the research, synthesis, skeptic and writer roles below. On the first real
+source, verify ingestion, retrieval and graph registration before indexing the rest.
 
 ## Start a research request
 
-After setup, open this folder in your agent host and give the lead agent a request such as:
+Once onboarding passes, continue the user's current research request. For a new request,
+the user can give the lead agent a brief such as:
 
 ```text
 Read AGENTS.md and use this workspace to research which edition of AISC N690 the
